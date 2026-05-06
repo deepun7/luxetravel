@@ -1,0 +1,194 @@
+{% extends 'base.html' %} <!-- Tells Jinja to use 'base.html' as the template wrapper -->
+
+{% block title %}Home | LuxeTickets{% endblock %}
+
+{% block content %}
+
+<!-- Hero Section (Landing visual focus) -->
+<section class="hero-section">
+    <div class="hero-content">
+        <!-- Main title blending brown with gold accents -->
+        <h1>Travel in <span class="gold-accent">Affordable Luxury</span></h1>
+        <p>Book premium flights, trains, and buses effortlessly.</p>
+    </div>
+
+    <!-- Interactive Search Widget -->
+    <div class="search-widget fade-in delay-1">
+        <form action="{{ url_for('search_results') }}" method="GET" class="search-form">
+            <!-- Mode Selection Tabs -->
+            <div class="search-modes">
+                <label class="mode-label">
+                    <input type="radio" name="mode" value="flight" checked onchange="updateSearchLabels()">
+                    <span class="mode-btn"><i class="fa-solid fa-plane"></i> Flights</span>
+                </label>
+                <label class="mode-label">
+                    <input type="radio" name="mode" value="bus" onchange="updateSearchLabels()">
+                    <span class="mode-btn"><i class="fa-solid fa-bus"></i> Buses</span>
+                </label>
+                <label class="mode-label">
+                    <input type="radio" name="mode" value="train" onchange="updateSearchLabels()">
+                    <span class="mode-btn"><i class="fa-solid fa-train"></i> Trains</span>
+                </label>
+            </div>
+
+            <!-- Inputs Grid -->
+            <div class="search-inputs">
+                <div class="input-group autocomplete-container">
+                    <label id="originLabel">From</label>
+                    <input type="text" id="originDisplay" placeholder="Search Origin City..." autocomplete="off"
+                        required>
+                    <input type="hidden" name="origin" id="originValue" required>
+                    <div class="autocomplete-dropdown" id="originDropdown"></div>
+                </div>
+
+                <div class="swap-icon">
+                    <i class="fa-solid fa-arrow-right-arrow-left gold-accent"></i>
+                </div>
+
+                <div class="input-group autocomplete-container">
+                    <label id="destLabel">To</label>
+                    <input type="text" id="destDisplay" placeholder="Search Destination City..." autocomplete="off"
+                        required>
+                    <input type="hidden" name="destination" id="destValue" required>
+                    <div class="autocomplete-dropdown" id="destDropdown"></div>
+                </div>
+
+                <div class="input-group">
+                    <label>Departure Date</label>
+                    <input type="date" name="date" required id="searchDate">
+                </div>
+
+                <div class="input-group">
+                    <label>Passengers</label>
+                    <input type="number" name="passengers" min="1" max="6" value="1" required>
+                </div>
+
+                <div class="input-group btn-group">
+                    <button type="submit" class="btn btn-primary search-btn">Search</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Flash Messages (for search errors) -->
+    <div class="search-feedback" style="margin-top: 1rem; text-align: center; width: 100%; max-width: 800px;">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="flash {{ category }}" style="display: inline-block;">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+    </div>
+
+    <script>
+        // Set min date to today
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1); // Let's set default search to tomorrow for demo purposes
+        const dateInput = document.getElementById('searchDate');
+        dateInput.min = new Date().toISOString().split('T')[0];
+        dateInput.value = tomorrow.toISOString().split('T')[0];
+
+        // Simple interaction to change labels based on mode
+        function updateSearchLabels() {
+            const mode = document.querySelector('input[name="mode"]:checked').value;
+            const originLabel = document.getElementById('originLabel');
+            const destLabel = document.getElementById('destLabel');
+
+            if (mode === 'flight') {
+                originLabel.innerText = 'Flying from';
+                destLabel.innerText = 'Flying to';
+            } else if (mode === 'bus') {
+                originLabel.innerText = 'Boarding at';
+                destLabel.innerText = 'Dropping at';
+            } else {
+                originLabel.innerText = 'From Station';
+                destLabel.innerText = 'To Station';
+            }
+        }
+
+        // Initialize labels
+        updateSearchLabels();
+
+        // --- Custom Autocomplete Logic ---
+        const locations = [
+            {% for loc in locations %}
+        { code: "{{ loc.code }}", name: "{{ loc.city_name }}" } {% if not loop.last %}, {% endif %}
+        {% endfor %}
+        ];
+
+        function setupAutocomplete(displayInputId, valueInputId, dropdownId) {
+            const displayInput = document.getElementById(displayInputId);
+            const valueInput = document.getElementById(valueInputId);
+            const dropdown = document.getElementById(dropdownId);
+
+            function renderDropdown(filterValue = "") {
+                const lowerFilter = filterValue.toLowerCase();
+                const matches = locations.filter(loc =>
+                    loc.name.toLowerCase().includes(lowerFilter) ||
+                    loc.code.toLowerCase().includes(lowerFilter)
+                );
+
+                dropdown.innerHTML = "";
+
+                if (matches.length === 0) {
+                    const noResult = document.createElement("div");
+                    noResult.className = "autocomplete-item";
+                    noResult.style.color = "var(--text-light)";
+                    noResult.style.cursor = "default";
+                    noResult.innerText = "No locations found";
+                    dropdown.appendChild(noResult);
+                } else {
+                    matches.forEach(loc => {
+                        const item = document.createElement("div");
+                        item.className = "autocomplete-item";
+                        item.innerHTML = `<span class="ac-city">${loc.name}</span> <span class="ac-code">${loc.code}</span>`;
+
+                        item.addEventListener('click', () => {
+                            displayInput.value = `${loc.name} (${loc.code})`;
+                            valueInput.value = loc.code;
+                            dropdown.style.display = "none";
+                        });
+
+                        dropdown.appendChild(item);
+                    });
+                }
+                dropdown.style.display = "block";
+            }
+
+            displayInput.addEventListener("input", (e) => {
+                valueInput.value = ""; // Clear pure value if they start typing again
+                renderDropdown(e.target.value);
+            });
+
+            displayInput.addEventListener("focus", () => {
+                renderDropdown(displayInput.value.replace(/\s*\(.*\)$/, "")); // Strip code if just viewing
+            });
+
+            // Close when clicking outside
+            document.addEventListener('click', (e) => {
+                if (e.target !== displayInput && e.target !== dropdown && !dropdown.contains(e.target)) {
+                    dropdown.style.display = "none";
+                }
+            });
+        }
+
+        setupAutocomplete('originDisplay', 'originValue', 'originDropdown');
+        setupAutocomplete('destDisplay', 'destValue', 'destDropdown');
+    </script>
+</section>
+
+<!-- Offers Banner (Bottom Carousel) -->
+<div class="offers-banner" style="margin-top: 2rem;">
+    <div class="carousel-container">
+        <!-- First offer slide (Visible initially) -->
+        <div class="carousel-slide active">
+            <p><i class="fa-solid fa-tags"></i> Get 10% off your first flight with code <strong>LUXE10</strong></p>
+        </div>
+        <!-- Second offer slide (Hidden initially) -->
+        <div class="carousel-slide">
+            <p><i class="fa-solid fa-star"></i> Summer Special: Premium Buses at Standard Fares!</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

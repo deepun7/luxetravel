@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard | LuxeTickets{% endblock %}
+
+{% block content %}
+<div class="checkout-container"> <!-- Reuse container padding -->
+    <div class="dashboard-header fade-in d-flex justify-content-between align-items-center">
+        <div>
+            <h2><i class="fa-solid fa-shield-halved gold-accent"></i> Admin Control Panel</h2>
+            <p class="text-light">Overview of bookings, revenue, and inventory.</p>
+        </div>
+        <div>
+            <span class="badge badge-gold">Admin Mode</span>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row fade-in delay-1 mb-4">
+        <div class="col-md-6 mb-3">
+            <div class="glass-panel p-4 text-center">
+                <i class="fa-solid fa-ticket text-gold mb-2" style="font-size: 2rem;"></i>
+                <h4 class="text-light">Total Bookings</h4>
+                <h3>{{ total_bookings }}</h3>
+            </div>
+        </div>
+        <div class="col-md-6 mb-3">
+            <div class="glass-panel p-4 text-center">
+                <i class="fa-solid fa-indian-rupee-sign text-gold mb-2" style="font-size: 2rem;"></i>
+                <h4 class="text-light">Total Revenue Confirmed</h4>
+                <h3>₹{{ "{:,.0f}".format(total_revenue) }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="row fade-in delay-2">
+        <!-- Recent Bookings Table -->
+        <div class="col-lg-6 mb-4">
+            <div class="glass-panel p-4 h-100">
+                <h3 class="mb-3">Recent Bookings</h3>
+                {% if recent_bookings %}
+                <div class="table-responsive">
+                    <table class="table passenger-table">
+                        <thead>
+                            <tr>
+                                <th>Ref</th>
+                                <th>User</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for b in recent_bookings %}
+                            <tr>
+                                <td>{{ b.booking_reference }}</td>
+                                <td>{{ b.user.email }}</td>
+                                <td>₹{{ "{:,.0f}".format(b.total_amount) }}</td>
+                                <td>
+                                    <span class="status-badge status-{{ b.status }}">{{ b.status|capitalize }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-light">No bookings found.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Inventory Overview -->
+        <div class="col-lg-6 mb-4">
+            <div class="glass-panel p-4 h-100">
+                <h3 class="mb-3">Live Inventory</h3>
+                {% if schedules %}
+                <div class="table-responsive">
+                    <table class="table passenger-table">
+                        <thead>
+                            <tr>
+                                <th>Schedule</th>
+                                <th>Mode</th>
+                                <th>Departure</th>
+                                <th>Fill Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in schedules %}
+                            {% set booked_count = s.get_booked_seats()|length %}
+                            {% set fill_percent = (booked_count / s.total_seats) * 100 %}
+                            <tr>
+                                <td>{{ s.route.origin.code }} &rarr; {{ s.route.destination.code }}</td>
+                                <td><i class="fa-solid fa-{{ s.route.mode }} text-gold"></i></td>
+                                <td>{{ s.departure_time.strftime('%b %d, %H:%M') }}</td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div
+                                            style="flex: 1; background: #E0DCD6; height: 6px; border-radius: 3px; overflow: hidden;">
+                                            <div
+                                                style="background: var(--accent-gold); height: 100%; width: {{ fill_percent }}%;">
+                                            </div>
+                                        </div>
+                                        <small>{{ booked_count }}/{{ s.total_seats }}</small>
+                                    </div>
+                                    <form action="{{ url_for('delete_schedule', schedule_id=s.id) }}" method="POST"
+                                        style="display:inline;"
+                                        onsubmit="return confirm('Are you sure you want to delete this schedule and all its bookings?');">
+                                        <button type="submit" class="btn btn-outline"
+                                            style="padding: 0.2rem 0.5rem; font-size: 0.8rem; border-color: #e74c3c; color: #e74c3c; margin-top: 0.5rem;"><i
+                                                class="fa-solid fa-trash"></i> Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-light">No upcoming schedules.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Data Management Area -->
+<div class="row fade-in delay-3 mt-4">
+    <div class="col-12">
+        <div class="glass-panel p-4 h-100">
+            <h3 class="mb-4"><i class="fa-solid fa-plus-circle text-gold"></i> Add New Schedule</h3>
+            <form action="{{ url_for('add_schedule') }}" method="POST" class="add-schedule-form">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label>Route</label>
+                        <select name="route_id" class="form-control" required
+                            style="width: 100%; border: 1px solid #ccc; padding: 0.8rem; border-radius: 8px;">
+                            {% for r in routes %}
+                            <option value="{{ r.id }}">{{ r.mode|capitalize }}: {{ r.origin.code }} to {{
+                                r.destination.code }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label>Vehicle Identifier</label>
+                        <input type="text" name="vehicle_identifier" required placeholder="e.g. Airbus A320"
+                            style="width: 100%; border: 1px solid #ccc; padding: 0.8rem; border-radius: 8px;">
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label>Base Price (₹)</label>
+                        <input type="number" name="base_price" required min="100"
+                            style="width: 100%; border: 1px solid #ccc; padding: 0.8rem; border-radius: 8px;">
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label>Total Seats</label>
+                        <input type="number" name="total_seats" required min="1"
+                            style="width: 100%; border: 1px solid #ccc; padding: 0.8rem; border-radius: 8px;">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-5 mb-3">
+                        <label>Departure Time</label>
+                        <input type="datetime-local" name="departure_time" required
+                            style="width: 100%; border: 1px solid #ccc; padding: 0.8rem; border-radius: 8px;">
+                    </div>
+                    <div class="col-md-5 mb-3">
+                        <label>Arrival Time</label>
+                        <input type="datetime-local" name="arrival_time" required
+                            style="width: 100%; border: 1px solid #ccc; padding: 0.8rem; border-radius: 8px;">
+                    </div>
+                    <div class="col-md-2 mb-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">Add Schedule</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+</div>
+{% endblock %}

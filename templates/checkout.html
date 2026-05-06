@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout | LuxeTickets{% endblock %}
+
+{% block content %}
+<div class="checkout-container">
+    <div class="checkout-layout">
+
+        <div class="form-area fade-in delay-1">
+            <h2 class="section-title">Review & Pay</h2>
+
+            <div class="review-section glass-panel">
+                <h4><i class="fa-solid fa-users gold-accent"></i> Passenger Information</h4>
+                <div class="passenger-list mt-3">
+                    {% for p in passengers_data %}
+                    <div class="passenger-item">
+                        <div>
+                            <strong>{{ p.first_name }} {{ p.last_name }}</strong>
+                            <span class="text-light">({{ p.gender }}, {{ p.age }} yrs)</span>
+                        </div>
+                        {% if p.seat %}
+                        <div class="seat-badge badge badge-gold">Seat {{ p.seat }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <form action="{{ url_for('process_payment') }}" method="POST" id="paymentForm">
+                <div class="payment-section glass-panel mt-4">
+                    <h4><i class="fa-solid fa-credit-card gold-accent"></i> Select Payment Method</h4>
+
+                    <div class="payment-options mt-3">
+                        <label class="payment-option">
+                            <input type="radio" name="payment_method" value="credit_card" checked>
+                            <div class="option-content">
+                                <i class="fa-brands fa-cc-visa"></i>
+                                <span>Credit / Debit Card</span>
+                            </div>
+                        </label>
+
+                        <label class="payment-option">
+                            <input type="radio" name="payment_method" value="upi">
+                            <div class="option-content">
+                                <i class="fa-solid fa-money-bill-transfer"></i>
+                                <span>UPI</span>
+                            </div>
+                        </label>
+
+                        <label class="payment-option">
+                            <input type="radio" name="payment_method" value="net_banking">
+                            <div class="option-content">
+                                <i class="fa-solid fa-building-columns"></i>
+                                <span>Net Banking</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 mt-4">Pay ₹{{ "{:,.0f}".format(grand_total) }}
+                        Securely</button>
+                    <p class="secure-text"><i class="fa-solid fa-lock"></i> 100% Secure Encrypted Payment</p>
+                </div>
+            </form>
+
+        </div>
+
+        <div class="summary-area fade-in delay-2">
+            <div class="summary-card glass-panel sticky-summary">
+                <h3>Final Fare</h3>
+                <div class="summary-divider"></div>
+                <div class="summary-row total text-gold">
+                    <span>Total</span>
+                    <span>₹{{ "{:,.0f}".format(grand_total) }}</span>
+                </div>
+                <p class="text-light text-center mt-3"><small>By proceeding, you agree to our terms and
+                        conditions.</small></p>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Login | LuxeTickets{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-split">
+        <!-- Left Side: Branding/Visual -->
+        <div class="auth-brand">
+            <h2>Welcome Back to <span class="gold-accent">Affordable Luxury</span></h2>
+            <p>Log in to manage your bookings, check offers, and travel in style.</p>
+        </div>
+
+        <!-- Right Side: Form Card -->
+        <div class="auth-form-card">
+            <h3>Sign In</h3>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form action="{{ url_for('login') }}" method="POST">
+                <div class="form-group">
+                    <label for="identifier">Username or Email</label>
+                    <input type="text" id="identifier" name="identifier" required placeholder="Enter username or email">
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required placeholder="Enter your password">
+                </div>
+
+                <div class="form-group">
+                    <label>Login As</label>
+                    <div
+                        style="display: flex; gap: 1.5rem; margin-top: 0.5rem; padding: 0.5rem; background: rgba(255, 255, 255, 0.05); border-radius: 8px;">
+                        <label
+                            style="cursor: pointer; display: flex; align-items: center; gap: 0.5rem; color: var(--text-color); font-weight: 500;"><input
+                                type="radio" name="role" value="user" checked> Passenger</label>
+                        <label
+                            style="cursor: pointer; display: flex; align-items: center; gap: 0.5rem; color: var(--text-color); font-weight: 500;"><input
+                                type="radio" name="role" value="admin"> Administrator</label>
+                    </div>
+                </div>
+
+                <div class="form-options">
+                    <a href="{{ url_for('forgot_password') }}" class="forgot-link">Forgot Password?</a>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Log In</button>
+            </form>
+
+            <p class="auth-switch">Don't have an account? <a href="{{ url_for('register') }}"
+                    class="gold-accent">Register here</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

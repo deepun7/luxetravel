@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Google Fonts for Modern, Premium Typography (Outfit) -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for standard vector icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Link to our Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <title>{% block title %}Ticket Booking{% endblock %}</title>
+</head>
+
+<body>
+    <!-- Top Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <!-- Logo area formatting -->
+            <a href="{{ url_for('home') }}" class="logo">
+                <i class="fa-solid fa-paper-plane gold-accent"></i> Luxe<span class="gold-accent">Tickets</span>
+            </a>
+        </div>
+        <div class="nav-links">
+            {% if user %}
+            <span class="user-greeting">Hi, {{ user.username }}</span>
+            {% if user.role == 'admin' %}
+            <a href="{{ url_for('admin_dashboard') }}" class="nav-btn"><i class="fa-solid fa-shield-halved"></i>
+                Admin Dashboard</a>
+            <a href="{{ url_for('logout') }}" class="nav-btn btn-outline"><i
+                    class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a>
+            {% else %}
+            <a href="{{ url_for('dashboard') }}" class="nav-btn"><i class="fa-solid fa-suitcase-rolling"></i> My
+                Bookings</a>
+            <a href="{{ url_for('logout') }}" class="nav-btn btn-outline"><i
+                    class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a>
+            {% endif %}
+            {% else %}
+            <!-- Logged Out State -->
+            <a href="{{ url_for('login') }}" class="nav-item">Login</a>
+            <a href="{{ url_for('register') }}" class="btn btn-primary">Register</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- Main Content Area: Other pages inject their content here -->
+    <main>
+        {% block content %}
+        <!-- Jinja templates will inject specific page content here -->
+        {% endblock %}
+    </main>
+
+    <!-- Link to our Custom JS script -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+
+</html>

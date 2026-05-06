@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}My Dashboard | LuxeTickets{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header fade-in">
+        <div class="user-header">
+            <div class="user-avatar">
+                <i class="fa-solid fa-user-astronaut"></i>
+            </div>
+            <div>
+                <h2>Welcome back, {{ user.first_name }}!</h2>
+                <p class="text-light">{{ user.email }} • Member since {{ user.created_at.strftime('%b %Y') }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-content fade-in delay-1">
+        <h3 class="mb-4">My Bookings</h3>
+
+        {% if bookings %}
+        <div class="bookings-list">
+            {% for b in bookings %}
+            <div class="booking-card glass-panel {% if b.status == 'cancelled' %}cancelled-card{% endif %}">
+                <div class="booking-card-header">
+                    <div>
+                        <span class="ref-badge"><i class="fa-solid fa-ticket"></i> {{ b.booking_reference }}</span>
+                        <span class="status-badge status-{{ b.status }}">{{ b.status|capitalize }}</span>
+                    </div>
+                    <div class="booking-date">
+                        <small class="text-light">Booked on {{ b.created_at.strftime('%d %b %Y') }}</small>
+                    </div>
+                </div>
+
+                <div class="booking-card-body">
+                    <div class="journey-info">
+                        <div class="mode-icon text-gold">
+                            {% if b.schedule.route.mode == 'flight' %}
+                            <i class="fa-solid fa-plane"></i>
+                            {% elif b.schedule.route.mode == 'bus' %}
+                            <i class="fa-solid fa-bus"></i>
+                            {% else %}
+                            <i class="fa-solid fa-train"></i>
+                            {% endif %}
+                        </div>
+                        <div class="route-details">
+                            <h4>
+                                {{ b.schedule.route.origin.city_name }}
+                                <i class="fa-solid fa-arrow-right mx-2 text-light"></i>
+                                {{ b.schedule.route.destination.city_name }}
+                            </h4>
+                            <p>{{ b.schedule.vehicle_identifier }} • {{ b.schedule.departure_time.strftime('%A, %d %b
+                                %Y, %H:%M') }}</p>
+                        </div>
+                    </div>
+
+                    <div class="booking-meta">
+                        <div>
+                            <small class="text-light d-block">Passengers</small>
+                            <strong>{{ b.passengers|length }}</strong>
+                        </div>
+                        <div>
+                            <small class="text-light d-block">Total Fare</small>
+                            <strong>₹{{ "{:,.0f}".format(b.total_amount) }}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="booking-card-footer">
+                    {% if b.status != 'cancelled' %}
+                    <a href="{{ url_for('booking_success', booking_ref=b.booking_reference) }}"
+                        class="btn btn-outline btn-sm"><i class="fa-solid fa-eye"></i> View Ticket</a>
+
+                    <form action="{{ url_for('cancel_booking', booking_id=b.id) }}" method="POST"
+                        onsubmit="return confirm('Are you sure you want to cancel this booking? This action cannot be undone.');"
+                        style="display:inline;">
+                        <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-ban"></i> Cancel
+                            Booking</button>
+                    </form>
+                    {% else %}
+                    <button class="btn btn-outline btn-sm btn-disabled" disabled>Ticket Cancelled</button>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state glass-panel text-center fade-in">
+            <i class="fa-solid fa-suitcase-rolling text-gold mb-3" style="font-size: 3rem;"></i>
+            <h4>No Bookings Yet</h4>
+            <p class="text-light mb-4">Looks like you haven't booked any tickets. Start exploring destinations!</p>
+            <a href="{{ url_for('home') }}" class="btn btn-primary">Find Tickets</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

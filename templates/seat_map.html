@@ -1,0 +1,287 @@
+{% extends 'base.html' %}
+
+{% block title %}Select Seats | LuxeTickets{% endblock %}
+
+{% block content %}
+<div class="seat-map-container">
+
+    <div class="seat-map-header fade-in">
+        <h2>{{ schedule.route.origin.city_name }} to {{ schedule.route.destination.city_name }}</h2>
+        <p>{{ schedule.vehicle_identifier }} • {{ schedule.departure_time.strftime('%A, %d %b, %H:%M') }}</p>
+        <div class="booking-status">
+            <span class="badge badge-gold"><i class="fa-solid fa-users"></i> {{ passengers }} Passenger(s)</span>
+            {% if demand_multiplier > 1.0 %}
+            <span class="badge badge-alert"><i class="fa-solid fa-fire"></i> High Demand</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="seat-selection-layout">
+
+        <!-- Legendary Map Area -->
+        <div class="map-area fade-in delay-1">
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="seat legend-seat available"></div> Available
+                </div>
+                <div class="legend-item">
+                    <div class="seat legend-seat booked"></div> Booked
+                </div>
+                <div class="legend-item">
+                    <div class="seat legend-seat selected"></div> Selected
+                </div>
+            </div>
+
+            <div class="vehicle-outline {{ schedule.route.mode }}">
+                <div class="cockpit"></div>
+
+                <div class="seating-grid" id="seatingGrid" data-mode="{{ schedule.route.mode }}"
+                    data-seats="{{ schedule.total_seats }}" data-booked='{{ booked_seats|tojson }}'
+                    data-passengers="{{ passengers }}" data-baseprice="{{ schedule.base_price }}"
+                    data-demandmult="{{ demand_multiplier }}">
+                    <!-- Generated via JS based on mode -->
+                </div>
+
+                <div class="tail"></div>
+            </div>
+        </div>
+
+        <!-- Summary & Checkout Area -->
+        <div class="summary-area fade-in delay-2">
+            <div class="summary-card glass-panel">
+                <h3>Fare Summary</h3>
+
+                <div class="summary-row">
+                    <span>Base Fare (x{{ passengers }})</span>
+                    <span>₹<span id="baseFareTotal">{{ "{:,.0f}".format(schedule.base_price * passengers)
+                            }}</span></span>
+                </div>
+
+                {% if demand_multiplier > 1.0 %}
+                <div class="summary-row text-gold">
+                    <span>Demand Surcharge</span>
+                    <span>₹<span id="demandSurcharge">{{ "{:,.0f}".format((schedule.base_price * passengers *
+                            demand_multiplier) - (schedule.base_price * passengers)) }}</span></span>
+                </div>
+                {% endif %}
+
+                <div class="summary-row">
+                    <span>Seat Selection Fees</span>
+                    <span id="seatFeesTotal">₹0</span>
+                </div>
+
+                <div class="summary-divider"></div>
+
+                <div class="summary-row total">
+                    <span>Total Amount</span>
+                    <span>₹<span id="grandTotal">{{ "{:,.0f}".format(schedule.base_price * passengers *
+                            demand_multiplier) }}</span></span>
+                </div>
+
+                <div class="selected-seats-display" id="selectedSeatsDisplay">
+                    <p class="text-light">Select {{ passengers }} seat(s) to continue...</p>
+                </div>
+
+                <form action="{{ url_for('passenger_details', schedule_id=schedule.id, passengers=passengers) }}"
+                    method="POST" id="bookingForm">
+                    <input type="hidden" name="selected_seats_input" id="selectedSeatsInput" value="">
+                    <button type="submit" id="proceedBtn" class="btn btn-primary w-100 btn-disabled" disabled>Proceed to
+                        Passenger Details</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const grid = document.getElementById('seatingGrid');
+        const mode = grid.dataset.mode;
+        const totalSeats = parseInt(grid.dataset.seats);
+        const bookedSeats = JSON.parse(grid.dataset.booked);
+        /* Safely extract Jinja variables from predefined data attributes on an element to prevent JS formatter crashes */
+        const maxPassengers = parseInt(grid.dataset.passengers || 1);
+        const basePrice = parseFloat(grid.dataset.baseprice || 0);
+        const demandMult = parseFloat(grid.dataset.demandmult || 1.0);
+
+        let selectedSeats = [];
+        let seatFees = 0;
+
+        // Generate Grid
+        if (mode === 'flight') {
+            generateFlightGrid(totalSeats, bookedSeats);
+        } else if (mode === 'bus') {
+            generateBusGrid(totalSeats, bookedSeats);
+        } else {
+            generateTrainGrid(totalSeats, bookedSeats);
+        }
+
+        function generateFlightGrid(total, booked) {
+            grid.classList.add('flight-grid');
+            // 6 seats per row (3x3)
+            const rows = total / 6;
+            const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+            for (let r = 1; r <= rows; r++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'seat-row';
+
+                // Left 3
+                for (let i = 0; i < 3; i++) {
+                    rowDiv.appendChild(createSeat(r + letters[i], booked, i === 0 ? 500 : (i === 2 ? 200 : 0)));
+                }
+
+                // Aisle
+                const aisle = document.createElement('div');
+                aisle.className = 'aisle';
+                aisle.innerText = r;
+                rowDiv.appendChild(aisle);
+
+                // Right 3
+                for (let i = 3; i < 6; i++) {
+                    rowDiv.appendChild(createSeat(r + letters[i], booked, i === 5 ? 500 : (i === 3 ? 200 : 0)));
+                }
+
+                grid.appendChild(rowDiv);
+            }
+        }
+
+        function generateBusGrid(total, booked) {
+            grid.classList.add('bus-grid');
+            // Simplified 2x1 layout logic
+            // 3 seats per row per deck (lower & upper). Total 6 seats per visual column.
+            const numRows = total / 6;
+
+            for (let level of ['Lower', 'Upper']) {
+                const levelDiv = document.createElement('div');
+                levelDiv.className = 'bus-level';
+                levelDiv.innerHTML = `<h4>${level} Deck</h4>`;
+
+                for (let r = 1; r <= numRows; r++) {
+                    const rowDiv = document.createElement('div');
+                    rowDiv.className = 'seat-row bus-row';
+
+                    const prefix = level === 'Lower' ? 'L' : 'U';
+                    const baseIdx = (r - 1) * 3;
+
+                    // Left Side (2 seats)
+                    rowDiv.appendChild(createSeat(prefix + (baseIdx + 1), booked, 0, true)); // Sleeper
+                    rowDiv.appendChild(createSeat(prefix + (baseIdx + 2), booked, 0, true)); // Sleeper
+
+                    // Aisle
+                    const aisle = document.createElement('div');
+                    aisle.className = 'aisle';
+                    rowDiv.appendChild(aisle);
+
+                    // Right Side (1 seat)
+                    rowDiv.appendChild(createSeat(prefix + (baseIdx + 3), booked, 300, true)); // Single Sleeper (Premium)
+
+                    levelDiv.appendChild(rowDiv);
+                }
+                grid.appendChild(levelDiv);
+            }
+        }
+
+        function generateTrainGrid(total, booked) {
+            grid.classList.add('train-grid');
+            // Let's do 4 seats per row (2x2 layout)
+            const rows = Math.ceil(total / 4);
+            let seatNum = 1;
+
+            for (let r = 1; r <= rows; r++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'seat-row';
+
+                // Left Side (Window, Aisle)
+                if (seatNum <= total) rowDiv.appendChild(createSeat(`S${seatNum++}`, booked, 100)); // Window premium
+                if (seatNum <= total) rowDiv.appendChild(createSeat(`S${seatNum++}`, booked, 0));
+
+                // Aisle
+                const aisle = document.createElement('div');
+                aisle.className = 'aisle';
+                aisle.innerText = r + '';
+                rowDiv.appendChild(aisle);
+
+                // Right Side (Aisle, Window)
+                if (seatNum <= total) rowDiv.appendChild(createSeat(`S${seatNum++}`, booked, 0));
+                if (seatNum <= total) rowDiv.appendChild(createSeat(`S${seatNum++}`, booked, 100)); // Window premium
+
+                grid.appendChild(rowDiv);
+            }
+        }
+
+        function createSeat(id, bookedList, fee, isSleeper = false) {
+            const seat = document.createElement('div');
+            seat.className = `seat ${isSleeper ? 'sleeper' : ''}`;
+            seat.dataset.id = id;
+            seat.dataset.fee = fee;
+            seat.innerHTML = `<span class="seat-id">${id}</span>`;
+
+            if (bookedList.includes(id)) {
+                seat.classList.add('booked');
+            } else {
+                seat.classList.add('available');
+                seat.addEventListener('click', toggleSeat);
+            }
+
+            // Add visual markers for premium seats
+            if (fee > 0 && !bookedList.includes(id)) {
+                seat.classList.add('premium');
+                seat.title = `Premium (+₹${fee})`;
+            }
+
+            return seat;
+        }
+
+        function toggleSeat(e) {
+            const seat = e.currentTarget;
+            const id = seat.dataset.id;
+            const fee = parseInt(seat.dataset.fee);
+
+            if (seat.classList.contains('selected')) {
+                seat.classList.remove('selected');
+                selectedSeats = selectedSeats.filter(s => s !== id);
+                seatFees -= fee;
+            } else {
+                if (selectedSeats.length < maxPassengers) {
+                    seat.classList.add('selected');
+                    selectedSeats.push(id);
+                    seatFees += fee;
+                } else {
+                    alert(`You can only select ${maxPassengers} seat(s).`);
+                }
+            }
+            updateSummary();
+        }
+
+        function updateSummary() {
+            document.getElementById('seatFeesTotal').innerText = `₹${seatFees.toLocaleString()}`;
+
+            // Calc total
+            const baseTotal = basePrice * maxPassengers * demandMult;
+            const grandTotal = baseTotal + seatFees;
+            document.getElementById('grandTotal').innerText = `${grandTotal.toLocaleString()}`;
+
+            const display = document.getElementById('selectedSeatsDisplay');
+            const btn = document.getElementById('proceedBtn');
+            const input = document.getElementById('selectedSeatsInput');
+
+            if (selectedSeats.length > 0) {
+                display.innerHTML = `<p class="selected-list">Seats: <strong>${selectedSeats.join(', ')}</strong></p>`;
+            } else {
+                display.innerHTML = `<p class="text-light">Select ${maxPassengers} seat(s) to continue...</p>`;
+            }
+
+            if (selectedSeats.length === maxPassengers) {
+                btn.disabled = false;
+                btn.classList.remove('btn-disabled');
+                input.value = JSON.stringify(selectedSeats);
+            } else {
+                btn.disabled = true;
+                btn.classList.add('btn-disabled');
+                input.value = '';
+            }
+        }
+    });
+</script>
+{% endblock %}

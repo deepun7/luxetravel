@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}Verify Email | LuxeTickets{% endblock %}
+
+{% block content %}
+<div class="auth-container centered">
+    <div class="auth-form-card single-card">
+        <div class="icon-wrapper"><i class="fa-solid fa-envelope-open-text gold-accent"></i></div>
+        <h3>Verify Your Email</h3>
+        <p class="text-light">We sent a 6-digit code to <strong>{{ email }}</strong></p>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        {% if mock_otp %}
+        <div
+            style="background-color: rgba(212, 175, 55, 0.1); border: 1px solid var(--accent-gold); padding: 1rem; border-radius: 10px; margin-bottom: 1.5rem; text-align: center;">
+            <p style="margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-light);">[Testing Mode Active]</p>
+            <p style="margin: 0; font-size: 1.1rem;">Your Mock OTP is: <strong class="gold-accent"
+                    style="letter-spacing: 2px;">{{ mock_otp }}</strong></p>
+        </div>
+        {% endif %}
+
+        <form action="{{ url_for('verify_otp') }}" method="POST" class="verify-form">
+            <div class="otp-inputs">
+                <!-- Single input for OTP for simplicity, could be split into 6 boxes later -->
+                <input type="text" name="otp" id="otp" maxlength="6" required placeholder="• • • • • •"
+                    class="otp-field" pattern="\d{6}" title="Please enter exactly 6 digits">
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block mt-4">Verify Account</button>
+            <p class="auth-switch mt-3">Didn't receive code? <a href="#" class="gold-accent">Resend</a> (To be
+                implemented)</p>
+        </form>
+    </div>
+</div>
+{% endblock %}

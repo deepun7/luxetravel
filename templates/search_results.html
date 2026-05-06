@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}Search Results | LuxeTickets{% endblock %}
+
+{% block content %}
+<div class="results-container">
+
+    <div class="results-header fade-in">
+        <div class="route-summary">
+            <h2>{{ origin.city_name }} ({{ origin.code }})
+                <i class="fa-solid fa-arrow-right gold-accent"></i>
+                {{ destination.city_name }} ({{ destination.code }})
+            </h2>
+            <p>{{ date.strftime('%A, %d %B %Y') }} • {{ passengers }} Passenger(s) • {{ mode|capitalize }}s</p>
+        </div>
+
+        <div class="sort-controls">
+            <span class="text-light">Sort by:</span>
+            <div class="sort-group">
+                <a href="{{ url_for('search_results', mode=mode, origin=origin.code, destination=destination.code, date=date.strftime('%Y-%m-%d'), passengers=passengers, sort='price') }}"
+                    class="sort-btn {% if sort_by == 'price' %}active{% endif %}">Cost</a>
+                <a href="{{ url_for('search_results', mode=mode, origin=origin.code, destination=destination.code, date=date.strftime('%Y-%m-%d'), passengers=passengers, sort='time') }}"
+                    class="sort-btn {% if sort_by == 'time' %}active{% endif %}">Departure</a>
+                <a href="{{ url_for('search_results', mode=mode, origin=origin.code, destination=destination.code, date=date.strftime('%Y-%m-%d'), passengers=passengers, sort='duration') }}"
+                    class="sort-btn {% if sort_by == 'duration' %}active{% endif %}">Speed</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results List -->
+    <div class="schedule-list">
+        {% if schedules %}
+        {% for schedule in schedules %}
+        <div class="schedule-card fade-in delay-{{ loop.index0 % 3 }}">
+            <!-- Operator Info -->
+            <div class="operator-info">
+                {% if mode == 'flight' %}
+                <div class="mode-icon flight-icon"><i class="fa-solid fa-plane"></i></div>
+                {% elif mode == 'bus' %}
+                <div class="mode-icon bus-icon"><i class="fa-solid fa-bus"></i></div>
+                {% else %}
+                <div class="mode-icon train-icon"><i class="fa-solid fa-train"></i></div>
+                {% endif %}
+                <div class="operator-details">
+                    <h4>{{ schedule.vehicle_identifier }}</h4>
+                    <small>Seats Left: {{ schedule.total_seats - schedule.get_booked_seats()|length }}</small>
+                </div>
+            </div>
+
+            <!-- Timing Info -->
+            <div class="timing-info">
+                <div class="time-block">
+                    <span class="time">{{ schedule.departure_time.strftime('%H:%M') }}</span>
+                    <span class="station">{{ origin.code }}</span>
+                </div>
+
+                <div class="duration-block">
+                    {% set total_mins = schedule.duration.total_seconds() // 60 %}
+                    {% set hours = (total_mins // 60)|int %}
+                    {% set mins = (total_mins % 60)|int %}
+                    <span class="duration-text">{{ hours }}h {{ mins }}m</span>
+                    <div class="duration-line"></div>
+                    <span class="stops-text">Direct</span>
+                </div>
+
+                <div class="time-block">
+                    <span class="time">{{ schedule.arrival_time.strftime('%H:%M') }}</span>
+                    <span class="station">{{ destination.code }}</span>
+                </div>
+            </div>
+
+            <!-- Price and Action -->
+            <div class="price-action">
+                <div class="price">
+                    <h3>₹{{ "{:,.0f}".format(schedule.base_price) }}</h3>
+                    <small>Base price / passenger</small>
+                </div>
+
+                {% set seats_left = schedule.total_seats - schedule.get_booked_seats()|length %}
+
+                {% if seats_left >= passengers %}
+                <a href="{{ url_for('seat_map', schedule_id=schedule.id, passengers=passengers) }}"
+                    class="btn btn-primary">Select Seats</a>
+                {% else %}
+                <button class="btn btn-disabled" disabled>Sold Out</button>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="no-results fade-in">
+            <i class="fa-solid fa-face-frown-open gold-accent"></i>
+            <h3>No schedules found</h3>
+            <p>We couldn't find any {{ mode }}s for this route on the selected date.</p>
+            <a href="{{ url_for('home') }}" class="btn btn-primary mt-3">Try Another Search</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

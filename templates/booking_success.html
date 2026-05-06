@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Booking Confirmed | LuxeTickets{% endblock %}
+
+{% block content %}
+<div class="success-container fade-in">
+    <div class="ticket-card glass-panel">
+
+        <div class="ticket-header">
+            <div class="success-icon">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <h2>Booking Confirmed!</h2>
+            <p>Your ticket has been booked successfully.</p>
+        </div>
+
+        <div class="ticket-divider"></div>
+
+        <div class="ticket-body">
+            <div class="ticket-row">
+                <div class="ticket-label">Booking Reference</div>
+                <div class="ticket-value ref-number">{{ booking.booking_reference }}</div>
+            </div>
+
+            <div class="ticket-row">
+                <div class="ticket-label">Amount Paid</div>
+                <div class="ticket-value">₹{{ "{:,.0f}".format(booking.total_amount) }}</div>
+            </div>
+
+            <div class="ticket-row">
+                <div class="ticket-label">Journey</div>
+                <div class="ticket-value">
+                    {{ booking.schedule.route.origin.city_name }}
+                    <i class="fa-solid fa-arrow-right text-gold mx-2"></i>
+                    {{ booking.schedule.route.destination.city_name }}
+                </div>
+            </div>
+
+            <div class="ticket-row">
+                <div class="ticket-label">Date & Time</div>
+                <div class="ticket-value">
+                    {{ booking.schedule.departure_time.strftime('%d %b %Y, %H:%M') }}
+                </div>
+            </div>
+
+            <div class="ticket-passengers mt-4">
+                <h4 class="mb-3">Passengers</h4>
+                <table class="table passenger-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Age/Gender</th>
+                            <th>Seat No.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in booking.passengers %}
+                        <tr>
+                            <td>{{ p.first_name }} {{ p.last_name }}</td>
+                            <td>{{ p.age }} / {{ p.gender }}</td>
+                            <td>{{ p.seat_number or 'Auto-assigned' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="ticket-actions mt-4 text-center">
+            <a href="{{ url_for('home') }}" class="btn btn-outline">Return Home</a>
+            <button onclick="window.print()" class="btn btn-primary"><i class="fa-solid fa-print"></i> Print
+                Ticket</button>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

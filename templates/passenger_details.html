@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Passenger Details | LuxeTickets{% endblock %}
+
+{% block content %}
+<div class="checkout-container">
+    <div class="checkout-layout">
+        <div class="form-area fade-in delay-1">
+            <h2 class="section-title">Passenger Details</h2>
+            <p class="text-light mb-2">Please enter the details for all passengers.</p>
+
+            <form action="{{ url_for('checkout') }}" method="POST" id="passengerForm">
+                {% for i in range(passengers) %}
+                <div class="passenger-card glass-panel">
+                    <h4>
+                        <i class="fa-solid fa-user gold-accent"></i> Passenger {{ i + 1 }}
+                        {% if selected_seats %}
+                        <span class="badge badge-gold float-end">Seat: {{ selected_seats[i] }}</span>
+                        {% endif %}
+                    </h4>
+
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label for="first_name_{{ i }}">First Name <span class="text-danger">*</span></label>
+                            <input type="text" id="first_name_{{ i }}" name="first_name_{{ i }}" required
+                                placeholder="e.g. Bhargav">
+                        </div>
+                        <div class="input-group">
+                            <label for="last_name_{{ i }}">Last Name <span class="text-danger">*</span></label>
+                            <input type="text" id="last_name_{{ i }}" name="last_name_{{ i }}" required
+                                placeholder="e.g. Deepu">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label for="age_{{ i }}">Age <span class="text-danger">*</span></label>
+                            <input type="number" id="age_{{ i }}" name="age_{{ i }}" required min="1" max="120"
+                                placeholder="Years">
+                        </div>
+                        <div class="input-group">
+                            <label for="gender_{{ i }}">Gender <span class="text-danger">*</span></label>
+                            <select id="gender_{{ i }}" name="gender_{{ i }}" required>
+                                <option value="" disabled selected>Select Gender</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+
+                <button type="submit" class="btn btn-primary w-100 mt-2">Continue to Payment</button>
+            </form>
+        </div>
+
+        <div class="summary-area fade-in delay-2">
+            <div class="summary-card glass-panel sticky-summary">
+                <h3>Journey Summary</h3>
+                <div class="itinerary-summary">
+                    <div class="route-info">
+                        <strong>{{ schedule.route.origin.code }}</strong>
+                        <i class="fa-solid fa-arrow-right text-gold"></i>
+                        <strong>{{ schedule.route.destination.code }}</strong>
+                    </div>
+                    <p class="schedule-info">{{ schedule.departure_time.strftime('%A, %d %b %Y') }} at {{
+                        schedule.departure_time.strftime('%H:%M') }}</p>
+                    <p class="operator-info"><i class="fa-solid fa-bus"></i> {{ schedule.vehicle_identifier }}</p>
+                </div>
+
+                <div class="summary-divider"></div>
+
+                <div class="summary-row total">
+                    <span>Total Amount</span>
+                    <span>₹{{ "{:,.0f}".format(grand_total) }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

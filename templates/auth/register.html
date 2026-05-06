@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Register | LuxeTickets{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-split reverse">
+        <!-- Left Side: Form Card -->
+        <div class="auth-form-card">
+            <h3>Create an Account</h3>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form action="{{ url_for('register') }}" method="POST" id="registerForm"
+                onsubmit="return validatePassword()">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required placeholder="Choose a username">
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required placeholder="Enter your email">
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required
+                        placeholder="Create a strong password">
+                    <small class="password-hint">Min 8 chars, 1 uppercase, 1 number, 1 special char.</small>
+                    <div id="passwordError" class="flash error" style="display:none; margin-top: 5px;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Register As</label>
+                    <div
+                        style="display: flex; gap: 1.5rem; margin-top: 0.5rem; padding: 0.5rem; background: rgba(255, 255, 255, 0.05); border-radius: 8px;">
+                        <label
+                            style="cursor: pointer; display: flex; align-items: center; gap: 0.5rem; color: var(--text-color); font-weight: 500;"><input
+                                type="radio" name="role" value="user" checked> Passenger</label>
+                        <label
+                            style="cursor: pointer; display: flex; align-items: center; gap: 0.5rem; color: var(--text-color); font-weight: 500;"><input
+                                type="radio" name="role" value="admin"> Administrator</label>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Register</button>
+            </form>
+
+            <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}" class="gold-accent">Log
+                    in</a></p>
+        </div>
+
+        <!-- Right Side: Branding/Visual -->
+        <div class="auth-brand">
+            <h2>Join <span class="gold-accent">LuxeTickets</span></h2>
+            <ul>
+                <li><i class="fa-solid fa-check gold-accent"></i> Exclusive offers</li>
+                <li><i class="fa-solid fa-check gold-accent"></i> Priority bookings</li>
+                <li><i class="fa-solid fa-check gold-accent"></i> Secure & fast checkout</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Frontend JS Validation for Password Requirements
+    function validatePassword() {
+        const password = document.getElementById('password').value;
+        const errorDiv = document.getElementById('passwordError');
+
+        // Rules
+        const hasUpper = /[A-Z]/.test(password);
+        const hasNumber = /\d/.test(password);
+        const hasSpecial = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]+/.test(password);
+        const isLongEnough = password.length >= 8;
+
+        if (!hasUpper || !hasNumber || !hasSpecial || !isLongEnough) {
+            errorDiv.innerText = "Password must be at least 8 characters long and contain at least 1 uppercase letter, 1 number, and 1 special character.";
+            errorDiv.style.display = 'block';
+            return false;
+        }
+
+        errorDiv.style.display = 'none';
+        return true;
+    }
+</script>
+{% endblock %}
